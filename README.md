@@ -177,6 +177,8 @@ A liberação manual por Pix (SQL acima) continua funcionando para quem preferir
 
 ## Calculadora TRI
 
+Lançamento: **02/12/2026** (até lá a aba fica fora do menu e mostra "Lançamento 02/12"). Para testar antes, abra o site com `?calc-beta=1` (fica salvo no navegador; `?calc-beta=0` desliga). O pop-up `app/novidade-calc.js` avisa do lançamento até 01/12 (uma vez por dia) e anuncia a novidade de 02/12 a 15/12, até o aluno abrir a calculadora.
+
 Fica no menu (Calculadora TRI) e tem um atalho em Simulados. Três modos:
 
 - **Cartão-resposta** (ENEM 2020 a 2025): o aluno escolhe a cor do caderno de cada dia e a língua, marca as respostas e corrige. A nota usa o mesmo método do INEP: modelo de 3 parâmetros, θ por EAP com priori N(0,1) numa grade de 40 pontos em [−4, 4], questões anuladas fora da conta e escala fixa por área. Conferido com 960 participantes reais dos microdados de 2020 a 2025: a nota bate com a oficial até a 1ª casa decimal (só 1 caso com 0,1 de diferença, por arredondamento).

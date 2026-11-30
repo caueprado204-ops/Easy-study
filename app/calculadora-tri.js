@@ -15,6 +15,12 @@
   const SD_RED = 40; // incerteza de uma redação estimada pelo próprio aluno
   const ANO_NOVO = "2026"; // prova mais recente, ainda sem parâmetros dos itens
 
+  // Lançamento: 02/12/2026 (horário de Brasília). Para testar antes, abra o site com ?calc-beta=1 (fica salvo neste navegador).
+  const LANCAMENTO = new Date("2026-12-02T00:00:00-03:00");
+  try { const q = new URLSearchParams(location.search).get("calc-beta"); if (q === "1") localStorage.setItem("calc-beta", "1"); if (q === "0") localStorage.removeItem("calc-beta"); } catch (e) {}
+  const ativa = () => { try { if (localStorage.getItem("calc-beta") === "1") return true; } catch (e) {} return Date.now() >= LANCAMENTO.getTime(); };
+  window.calcAtiva = ativa;
+
   let D = null, SI = null, carD = false, carS = false, erroD = false, erroS = false;
 
   /* ---------- estado salvo junto com o progresso ---------- */
@@ -177,7 +183,12 @@
 
   /* ---------- telas ---------- */
   window.vCalcTRI = function () {
-    estilo(); carregar();
+    estilo();
+    if (!ativa()) return `<h1 class="h-big" style="font-size:clamp(28px,5vw,46px);margin:6px 0 4px">Calculadora<br><span style="color:var(--violet)">TRI do ENEM</span></h1>
+      <div class="ct-hero" style="margin-top:16px;max-width:640px"><span class="small" style="color:#C9C4FF">Lançamento</span><div class="ct-big">02/12</div>
+      <p>Marque suas respostas no cartão-resposta, veja sua nota do ENEM calculada como o INEP calcula e descubra sua chance de passar no curso e na universidade que você quer, com as notas de corte do SISU.</p></div>
+      <div class="qnav" style="margin-top:14px"><button class="btn sm" data-go="simulados">Enquanto isso, fazer um Simulado TRI</button></div>`;
+    carregar();
     const c = st();
     const head = `<h1 class="h-big" style="font-size:clamp(28px,5vw,46px);margin:6px 0 4px">Calculadora<br><span style="color:var(--violet)">TRI do ENEM</span></h1>
       <div class="qmode" role="tablist" aria-label="Calculadora"><button class="${c.aba === "nota" ? "on" : ""}" data-cab="nota" role="tab">1. Sua nota</button><button class="${c.aba === "chance" ? "on" : ""}" data-cab="chance" role="tab">2. Chances no SISU</button></div>`;

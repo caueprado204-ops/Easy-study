@@ -1442,7 +1442,7 @@ function showLanding(on){
   window.scrollTo({top:0});
 }
 const NAV_ORDER=["painel","gps","modulos","aulas","flash","questoes","erros","simulados","calc","redacao","rotina","foco","jogos","planos","conta"];
-function buildNav(){const livre=!ACC||planoAtual();const nome=(S.name||"Estudante").trim(),sq=streak();document.getElementById("nav").innerHTML=`<div class="nav-hd"><span class="avatar" aria-hidden="true">${esc(nome[0].toUpperCase())}</span><div class="nav-who"><strong>${esc(nome)}</strong><small><b>${sq} ${sq===1?"dia":"dias"}</b>seguidos</small></div><button class="nav-x" data-navclose aria-label="Fechar menu">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>`+NAV_ORDER.filter(k=>livre||VIEWS_SEM_PLANO.includes(k)).map(k=>`<button data-go="${k}" aria-label="${LABEL[k]}" class="${k===VIEW?"on":""}">${svg(I[k])}<span class="tip">${LABEL[k]}</span></button>`).join("")+`<span class="sep"></span><button class="navbtn" data-logout aria-label="Sair da conta">${svg('<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>')}<span class="tip">Sair da conta</span></button>`;}
+function buildNav(){const livre=!ACC||planoAtual();const nome=(S.name||"Estudante").trim(),sq=streak();document.getElementById("nav").innerHTML=`<div class="nav-hd"><span class="avatar" aria-hidden="true">${esc(nome[0].toUpperCase())}</span><div class="nav-who"><strong>${esc(nome)}</strong><small><b>${sq} ${sq===1?"dia":"dias"}</b>seguidos</small></div><button class="nav-x" data-navclose aria-label="Fechar menu">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>`+NAV_ORDER.filter(k=>(livre||VIEWS_SEM_PLANO.includes(k))&&(k!=="calc"||!window.calcAtiva||calcAtiva())).map(k=>`<button data-go="${k}" aria-label="${LABEL[k]}" class="${k===VIEW?"on":""}">${svg(I[k])}<span class="tip">${LABEL[k]}</span></button>`).join("")+`<span class="sep"></span><button class="navbtn" data-logout aria-label="Sair da conta">${svg('<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4M6 12h10"/>')}<span class="tip">Sair da conta</span></button>`;}
 function go(v){if(ACC&&!planoAtual()&&!VIEWS_SEM_PLANO.includes(v)){toast("Assine um plano para liberar a plataforma.");v="planos";}VIEW=v;buildNav();render();try{history.replaceState(null,"","#"+v);}catch(e){}window.scrollTo({top:0});}
 function paintTop(){
   const el=document.getElementById("topStreak"); if(!el) return;
@@ -1858,7 +1858,7 @@ function vSimulados(){
   const years=[...new Set(Q.map(q=>q.y))].sort((a,b)=>b-a);
   return `<h1 class="h-big" style="font-size:clamp(28px,5vw,46px);margin:6px 0 4px">Simulados<br><span style="color:var(--violet)">contra o relógio</span></h1>${tri?triAbas():""}
   <p class="muted" style="max-width:60ch">Questões reais do ENEM, da FUVEST, da Unicamp, da Unesp e do Provão Paulista sorteadas do banco. O tempo segue a média de 3 minutos por questão.</p>${tri?triBanner():""}
-  <div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;background:var(--lav)"><div style="flex:1 1 280px"><b>Fez o ENEM?</b> <span class="small">Marque suas respostas no cartão-resposta, veja a nota TRI e sua chance de passar no curso que você quer.</span></div><button class="btn sm" data-go="calc">Calculadora TRI</button></div>
+  ${window.calcAtiva&&calcAtiva()?`<div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;background:var(--lav)"><div style="flex:1 1 280px"><b>Fez o ENEM?</b> <span class="small">Marque suas respostas no cartão-resposta, veja a nota TRI e sua chance de passar no curso que você quer.</span></div><button class="btn sm" data-go="calc">Calculadora TRI</button></div>`:`<div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;background:var(--lav)"><div style="flex:1 1 280px"><b>Em breve · 02/12: Calculadora TRI.</b> <span class="small">Marque suas respostas do ENEM, veja sua nota e sua chance de passar no curso que você quer pelo SISU.</span></div></div>`}
   ${QREADY!==true?`<div class="empty">Carregando questões…</div>`:`
   <div class="grid programs" style="margin-top:16px">${SIMS.map(s=>`<div class="prog ${s.cls}"><div class="tags"><span>${s.n} questões</span><span>${s.min} min</span></div><h3>${s.name}</h3><p>${s.desc}</p><button class="btn" data-startsim="${s.id}">Começar</button></div>`).join("")}</div>
   <div class="row-head"><h2 class="h-sec">Provas anteriores por ano</h2></div>
@@ -2709,6 +2709,7 @@ async function aoMudarSessao(ev,session){
 
 <script src="app/novidade.js"></script>
 <script src="app/novidade-tri.js"></script>
+<script src="app/novidade-calc.js"></script>
 <script src="app/menu-lateral.js"></script>
 </body>
 </html>
