@@ -18,7 +18,10 @@
   // Lançamento: 02/12/2026 (horário de Brasília). Para testar antes, abra o site com ?calc-beta=1 (fica salvo neste navegador).
   const LANCAMENTO = new Date("2026-12-02T00:00:00-03:00");
   try { const q = new URLSearchParams(location.search).get("calc-beta"); if (q === "1") localStorage.setItem("calc-beta", "1"); if (q === "0") localStorage.removeItem("calc-beta"); } catch (e) {}
-  const ativa = () => { try { if (localStorage.getItem("calc-beta") === "1") return true; } catch (e) {} return Date.now() >= LANCAMENTO.getTime(); };
+  // Contas com acesso antecipado (antes do lançamento), pelo e-mail de login.
+  const LIBERADOS = ["caueprado204@gmail.com"];
+  const liberado = () => { try { const e = typeof ACC !== "undefined" && ACC && ACC.user && ACC.user.email; return !!e && LIBERADOS.includes(String(e).trim().toLowerCase()); } catch (er) { return false; } };
+  const ativa = () => { if (liberado()) return true; try { if (localStorage.getItem("calc-beta") === "1") return true; } catch (e) {} return Date.now() >= LANCAMENTO.getTime(); };
   window.calcAtiva = ativa;
 
   let D = null, SI = null, carD = false, carS = false, erroD = false, erroS = false;
