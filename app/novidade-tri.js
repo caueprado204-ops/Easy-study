@@ -66,6 +66,7 @@
 
   function abrir(forcar) {
     if ((!forcar && visto()) || document.getElementById("nvTriOv")) return;
+    if (!forcar && document.querySelector(".nv-ov,.nc-ov")) return; // outro pop-up de novidade já está aberto (ex.: Calculadora TRI): fica para a próxima vez
     mostrado = true;
     if (!document.getElementById("nvTriCss")) {
       const st = document.createElement("style"); st.id = "nvTriCss"; st.textContent = css; document.head.appendChild(st);
