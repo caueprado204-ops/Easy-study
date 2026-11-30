@@ -269,8 +269,37 @@ def montar_sisu():
     return {"meta": meta, "ies": ies, "cursos": cursos}
 
 
+def montar_2026(D):
+    """ENEM 2026: só o gabarito oficial (sem parâmetros). A nota sai pela tabela de acertos ("est": true)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from gabarito_2026 import D1, D2
+    A = {"est": True}
+    def area(nome, cores, campo, pos0, lingua=False):
+        itens, cad = {}, {}
+        for cor, v in cores.items():
+            g = v[campo]
+            ids = [f"{nome}{cor[:2]}{pos0 + (5 if lingua else 0) + k}" for k in range(len(g))]
+            for i, x in zip(ids, g):
+                itens[i] = 0 if x == "X" else 1
+            k = {"g": g.replace("X", "X"), "i": ids, "pos0": pos0}
+            if lingua:
+                for lg in ("ing", "esp"):
+                    li = [f"{nome}{cor[:2]}{lg}{n}" for n in range(1, 6)]
+                    for i in li:
+                        itens[i] = 1
+                    k[lg] = {"g": v[lg], "i": li}
+            cad[cor] = k
+        return {"itens": itens, "cad": cad}
+    A["LC"] = area("LC", D1, "lc", 1, lingua=True)
+    A["CH"] = area("CH", D1, "ch", 46)
+    A["CN"] = area("CN", D2, "cn", 91)
+    A["MT"] = area("MT", D2, "mt", 136)
+    D["anos"]["2026"] = A
+
+
 if __name__ == "__main__":
     D = montar_provas()
+    montar_2026(D)
     ex = ROOT.parent / "exemplos_microdados.json"
     if len(sys.argv) > 3:
         exemplos = json.load(open(sys.argv[3]))

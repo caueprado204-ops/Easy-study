@@ -30,7 +30,7 @@
   const st = () => {
     if (!S.calc) S.calc = {};
     const c = S.calc;
-    c.modo = c.modo || "prova"; c.ano = c.ano || "2025"; c.cor1 = c.cor1 || "azul"; c.cor2 = c.cor2 || "azul"; c.ling = c.ling || "ing";
+    c.modo = c.modo || "prova"; c.ano = c.ano || "2026"; c.cor1 = c.cor1 || "azul"; c.cor2 = c.cor2 || "azul"; c.ling = c.ling || "ing";
     c.resp = c.resp || {}; c.ac = c.ac || {}; c.notas = c.notas || {}; c.corr = c.corr || {}; c.area = c.area || "LC"; c.aba = c.aba || "nota";
     if (c.red === undefined) c.red = "";
     if (c.busca === undefined) c.busca = (window.ACC && ACC.perfil && ACC.perfil.curso_foco) || "";
@@ -86,6 +86,10 @@
       if (certa) ok++;
       par.push(p); u.push(certa ? 1 : 0);
     });
+    if (D.anos[st().ano].est) { // sem parâmetros: nota provável pelo número de acertos
+      const t = D.acertos[a][Math.max(0, Math.min(45, Math.round((ok * 45) / Math.max(1, par.length))))];
+      return { k, r, ok, branco, anul, n: t[1], lo: t[0], hi: t[2], est: true, validos: par.length };
+    }
     return { k, r, ok, branco, anul, n: escala(a, theta(par, u)), validos: par.length };
   }
 
@@ -95,7 +99,8 @@
     ORD.forEach((a) => {
       if (c.modo === "prova") {
         if (!D || !c.corr[chaveResp(a)]) return;
-        out[a] = { n: corrigir(a).n, sd: 0 };
+        const r = corrigir(a);
+        out[a] = r.est ? { n: r.n, lo: r.lo, hi: r.hi, sd: (r.hi - r.lo) / 2.563 } : { n: r.n, sd: 0 };
       } else if (c.modo === "acertos") {
         const v = c.ac[a]; if (v === "" || v === undefined || v === null || !D) return;
         const t = D.acertos[a][Math.max(0, Math.min(45, Math.round(+v)))];
@@ -216,19 +221,21 @@
     const c = st(), anos = Object.keys(D.anos).sort().reverse();
     const sel = (id, val, ops) => `<select data-cset="${id}">${ops.map(([v, t]) => `<option value="${v}" ${String(val) === String(v) ? "selected" : ""}>${t}</option>`).join("")}</select>`;
     const cores = (dia) => Object.keys(D.anos[c.ano][dia === 1 ? "LC" : "CN"].cad);
-    let topo = `<div class="ct-top"><label>Modo${sel("modo", c.modo, [["prova", "Marcar no cartão-resposta"], ["acertos", "ENEM " + ANO_NOVO + " (por acertos)"], ["notas", "Já tenho minhas notas"]])}</label>`;
+    let topo = `<div class="ct-top"><label>Modo${sel("modo", c.modo, [["prova", "Marcar no cartão-resposta"], ["acertos", "Só sei meus acertos"], ["notas", "Já tenho minhas notas"]])}</label>`;
     if (c.modo === "prova") {
       if (!cores(1).includes(c.cor1)) c.cor1 = "azul";
       if (!cores(2).includes(c.cor2)) c.cor2 = "azul";
-      topo += `<label>Prova${sel("ano", c.ano, anos.map((a) => [a, "ENEM " + a]))}</label>
+      topo += `<label>Prova${sel("ano", c.ano, anos.map((a) => [a, "ENEM " + a + (D.anos[a].est ? " (estimativa)" : "")]))}</label>
         <label><span><i class="ct-cor" style="background:${COR[c.cor1]}"></i>Caderno do 1º dia</span>${sel("cor1", c.cor1, cores(1).map((x) => [x, x[0].toUpperCase() + x.slice(1)]))}</label>
         <label><span><i class="ct-cor" style="background:${COR[c.cor2]}"></i>Caderno do 2º dia</span>${sel("cor2", c.cor2, cores(2).map((x) => [x, x[0].toUpperCase() + x.slice(1)]))}</label>
         <label>Língua estrangeira${sel("ling", c.ling, [["ing", "Inglês"], ["esp", "Espanhol"]])}</label>`;
     }
     topo += `</div>`;
     const intro = {
-      prova: `Escolha a edição e a cor do seu caderno, marque o que você respondeu em cada questão e toque em <b>Corrigir</b>. A nota sai com os parâmetros oficiais do INEP para cada questão, do mesmo jeito que o INEP calcula — confira com a sua nota oficial, se você fez essa prova.`,
-      acertos: `O INEP só publica os parâmetros das questões do ENEM ${ANO_NOVO} junto com os microdados, depois do resultado. Até lá, confira seus acertos no gabarito oficial e digite aqui: a calculadora mostra a nota mais provável e a faixa em que ela costuma cair, com base nas provas de 2023 a 2025.`,
+      prova: D.anos[c.ano].est
+        ? `Escolha a cor do seu caderno, marque o que você respondeu e toque em <b>Corrigir</b>. A correção usa o gabarito oficial do ENEM ${c.ano}. O INEP só divulga os parâmetros TRI de cada questão junto com os microdados, então por enquanto a nota é uma <b>estimativa pelos seus acertos</b>, com a faixa em que ela costuma cair. O resultado oficial sai em 18/01/2027.`
+        : `Escolha a edição e a cor do seu caderno, marque o que você respondeu em cada questão e toque em <b>Corrigir</b>. A nota sai com os parâmetros oficiais do INEP para cada questão, do mesmo jeito que o INEP calcula — confira com a sua nota oficial, se você fez essa prova.`,
+      acertos: `Sabe só quantas questões acertou em cada área? Digite aqui: a calculadora mostra a nota mais provável e a faixa em que ela costuma cair, com base nas provas de 2023 a 2025. Para corrigir questão por questão, use o cartão-resposta (o ENEM ${ANO_NOVO} já está lá).`,
       notas: `Digite as notas que você já tem (do boletim do ENEM ou de outra calculadora) para ver suas chances no SISU.`,
     }[c.modo];
     let corpo = "";
@@ -248,7 +255,7 @@
     const c = st(), a = c.area;
     const cards = ORD.map((x) => {
       const r = respDe(x), feitas = 45 - (r.match(/\./g) || []).length, ok = c.corr[chaveResp(x)], res = ok ? corrigir(x) : null;
-      return `<button class="ct-area ${x === a ? "on" : ""}" data-carea="${x}" style="background:${AR[x].c}"><b>${AR[x].n}</b>${res ? `<span class="nt num">${f1(res.n)}</span><span class="small">${res.ok} acertos de ${res.validos}</span>` : `<span class="nt num" style="color:var(--muted)">—</span><span class="small">${feitas}/45 marcadas</span>`}</button>`;
+      return `<button class="ct-area ${x === a ? "on" : ""}" data-carea="${x}" style="background:${AR[x].c}"><b>${AR[x].n}</b>${res ? `<span class="nt num">${res.est ? "≈" + f0(res.n) : f1(res.n)}</span><span class="small">${res.ok} acertos de ${res.validos}${res.est ? ` · ${f0(res.lo)}–${f0(res.hi)}` : ""}</span>` : `<span class="nt num" style="color:var(--muted)">—</span><span class="small">${feitas}/45 marcadas</span>`}</button>`;
     }).join("");
     const k = caderno(a), r = respDe(a), corr = c.corr[chaveResp(a)];
     const linhas = k.par.map((p, i) => {
@@ -264,7 +271,7 @@
     return `<div class="ct-areas">${cards}</div>
       <div class="ct-bar"><b style="font-family:var(--display);text-transform:uppercase;margin-right:auto">${AR[a].n} · questões ${k.pos0} a ${k.pos0 + 44}</b>
         <button class="btn ghost sm" data-cclear>Limpar</button><button class="btn sm" data-ccorr>${corr ? "Recalcular" : "Corrigir e calcular"}</button></div>
-      ${res ? `<div class="card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center"><span class="h-big num" style="font-size:34px">${f1(res.n)}</span><span><b>${res.ok} acertos</b> de ${res.validos} válidas${res.branco ? ` · ${res.branco} em branco` : ""}${res.anul ? ` · ${res.anul} anulada${res.anul > 1 ? "s" : ""} (fora da conta)` : ""}</span><span class="small muted" style="flex-basis:100%">Verde: você acertou. Vermelho: errou. Contorno verde: a resposta certa.</span></div>` : ""}
+      ${res ? `<div class="card" style="margin-bottom:12px;display:flex;flex-wrap:wrap;gap:14px;align-items:center"><span class="h-big num" style="font-size:34px">${res.est ? "≈" + f0(res.n) : f1(res.n)}</span><span><b>${res.ok} acertos</b> de ${res.validos} válidas${res.est ? ` · nota provável, faixa ${f0(res.lo)} a ${f0(res.hi)}` : ""}${res.branco ? ` · ${res.branco} em branco` : ""}${res.anul ? ` · ${res.anul} anulada${res.anul > 1 ? "s" : ""} (fora da conta)` : ""}</span><span class="small muted" style="flex-basis:100%">Verde: você acertou. Vermelho: errou. Contorno verde: a resposta certa.</span></div>` : ""}
       <details class="card" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700">Digitar as respostas de uma vez</summary><p class="small muted" style="margin:8px 0">Digite as letras na ordem (ex.: ABDCE…). Use um traço para questão em branco. Espaços são ignorados.</p><textarea class="ct-paste" data-cpaste placeholder="ABDCEAB-CE...">${esc(r.replace(/\./g, "-").replace(/-+$/, ""))}</textarea></details>
       <div class="ct-sheet">${linhas}</div>`;
   }
@@ -276,9 +283,9 @@
     const c = st();
     return `<div class="ct-res"><div class="ct-hero"><span class="small" style="color:#C9C4FF">${med5 !== null ? "Média simples com redação" : med4 !== null ? "Média das 4 provas objetivas" : "Suas notas até agora"}</span>
       <div class="ct-big num">${med5 !== null ? f1(med5) : med4 !== null ? f1(med4) : tem.length + "/4"}</div>
-      <p>${med5 !== null ? `Sem redação: ${f1(med4)}. ` : ""}${c.modo === "acertos" ? "Estimativa pelo número de acertos: a nota real depende de quais questões você acertou." : c.modo === "prova" ? "Calculada com os parâmetros oficiais do INEP." : ""}${tem.length < 4 ? ` Faltam ${4 - tem.length} área${4 - tem.length > 1 ? "s" : ""}.` : ""}${!N.RED ? " Digite a redação para ver suas chances." : ""}</p>
+      <p>${med5 !== null ? `Sem redação: ${f1(med4)}. ` : ""}${c.modo === "acertos" || (c.modo === "prova" && D.anos[c.ano].est) ? "Estimativa pelo número de acertos: a nota real depende de quais questões você acertou." : c.modo === "prova" ? "Calculada com os parâmetros oficiais do INEP." : ""}${tem.length < 4 ? ` Faltam ${4 - tem.length} área${4 - tem.length > 1 ? "s" : ""}.` : ""}${!N.RED ? " Digite a redação para ver suas chances." : ""}</p>
       <div class="qnav" style="margin-top:14px"><button class="btn lime sm" data-cab="chance" ${tem.length === 4 && N.RED ? "" : "disabled"}>Ver chances no SISU</button></div></div>
-      <div class="card"><table class="ct-tab"><thead><tr><th>Área</th><th class="num">Nota</th>${c.modo === "acertos" ? `<th class="num">Faixa</th>` : ""}</tr></thead><tbody>${ORD.concat("RED").map((a) => `<tr><td>${a === "RED" ? "Redação" : AR[a].n}</td><td class="num"><b>${N[a] ? f1(N[a].n) : "—"}</b></td>${c.modo === "acertos" ? `<td class="num small">${N[a] && N[a].lo ? f0(N[a].lo) + "–" + f0(N[a].hi) : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div></div>`;
+      <div class="card"><table class="ct-tab"><thead><tr><th>Área</th><th class="num">Nota</th>${tem.some((a) => N[a].lo) ? `<th class="num">Faixa</th>` : ""}</tr></thead><tbody>${ORD.concat("RED").map((a) => `<tr><td>${a === "RED" ? "Redação" : AR[a].n}</td><td class="num"><b>${N[a] ? f1(N[a].n) : "—"}</b></td>${tem.some((x) => N[x].lo) ? `<td class="num small">${N[a] && N[a].lo ? f0(N[a].lo) + "–" + f0(N[a].hi) : ""}</td>` : ""}</tr>`).join("")}</tbody></table></div></div>`;
   }
 
   /* ---------- chances ---------- */
@@ -407,7 +414,7 @@
         <p class="small muted" style="margin:8px 0 0">${vagas} vaga${vagas > 1 ? "s" : ""} nesta modalidade${insc ? ` · ${insc.toLocaleString("pt-BR")} inscritos na ampla concorrência (${(insc / vagas).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por vaga)` : ""}.</p></div></div>
       <div class="card" style="margin-top:14px"><h3 style="font-size:16px;margin:0 0 6px">${falta80 > 0 ? "O que falta para 80% de chance" : "Margem de segurança"}</h3>
         <p style="margin:0">${textoFalta(falta80, alvo80, melhor, W, pesos, N)}</p></div>
-      <p class="note" style="margin-top:14px">Como a chance é calculada: comparamos sua média ponderada com a nota de corte final da chamada regular do ${esc(SI.meta.edicao.replace(/ \(.*/, ""))} nesta modalidade. A nota de corte muda de um ano para o outro (em geral, cerca de ${f0(SI.meta.var_sd)} pontos para mais ou para menos, medido em ${SI.meta.var_n.toLocaleString("pt-BR")} cursos)${N.RED.sd ? ", e a redação que você digitou é uma estimativa" : ""}${st().modo === "acertos" ? ", e a nota por acertos tem uma faixa de variação" : ""}. A chance junta essas incertezas. É uma estimativa, não uma garantia.</p>`;
+      <p class="note" style="margin-top:14px">Como a chance é calculada: comparamos sua média ponderada com a nota de corte final da chamada regular do ${esc(SI.meta.edicao.replace(/ \(.*/, ""))} nesta modalidade. A nota de corte muda de um ano para o outro (em geral, cerca de ${f0(SI.meta.var_sd)} pontos para mais ou para menos, medido em ${SI.meta.var_n.toLocaleString("pt-BR")} cursos)${N.RED.sd ? ", e a redação que você digitou é uma estimativa" : ""}${st().modo === "acertos" || (st().modo === "prova" && D.anos[st().ano].est) ? ", e a nota por acertos tem uma faixa de variação" : ""}. A chance junta essas incertezas. É uma estimativa, não uma garantia.</p>`;
   }
 
   function textoFalta(falta, alvo, melhor, W, pesos, N) {
@@ -448,9 +455,9 @@
       const k = chaveResp(c.area), r = respDe(c.area), feitas = 45 - (r.match(/\./g) || []).length;
       if (!feitas) { toast("Marque suas respostas antes de corrigir."); return; }
       c.corr[k] = true; save(); rerender(true);
-      const res = corrigir(c.area), prox = ORD.find((a) => !c.corr[chaveResp(a)]);
-      if (prox) toast(`${AR[c.area].n}: ${f1(res.n)} pontos`, "Próxima área", () => { st().area = prox; save(); rerender(); });
-      else toast(`${AR[c.area].n}: ${f1(res.n)} pontos`);
+      const res = corrigir(c.area), prox = ORD.find((a) => !c.corr[chaveResp(a)]), msg = `${AR[c.area].n}: ${res.est ? "≈" + f0(res.n) + " pontos (estimativa)" : f1(res.n) + " pontos"}`;
+      if (prox) toast(msg, "Próxima área", () => { st().area = prox; save(); rerender(); });
+      else toast(msg);
       return;
     }
     if (d.cb) {

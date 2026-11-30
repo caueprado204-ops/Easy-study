@@ -78,7 +78,7 @@
         <p class="nc-sb">${novo ? "Marque suas respostas, veja sua nota e descubra sua chance de passar no curso que você quer." : "Marque suas respostas, veja sua nota e descubra sua chance no SISU. Chega na quarta-feira, 02/12."}</p>
       </div>
       <div class="nc-gr">
-        <div class="nc-tl" style="background:var(--lime)"><div class="nc-n">2020–25</div><div class="nc-l">cartão-resposta das provas reais do ENEM</div></div>
+        <div class="nc-tl" style="background:var(--lime)"><div class="nc-n">2020–26</div><div class="nc-l">cartão-resposta das provas reais, com o ENEM 2026</div></div>
         <div class="nc-tl" style="background:var(--rose)"><div class="nc-n">= INEP</div><div class="nc-l">nota calculada do mesmo jeito que a oficial</div></div>
         <div class="nc-tl nc-wide"><span class="nc-pct">%</span><div><div style="font-weight:700;font-size:14px">Sua chance em 6.404 cursos do SISU</div><div class="nc-l" style="margin:0">Busque a universidade, escolha o curso e veja os pesos e a nota de corte</div></div></div>
       </div>
