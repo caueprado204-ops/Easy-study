@@ -162,7 +162,7 @@
     const m = document.createElement("div"); m.className = "tri-modal";
     if (b === r.ans.length) { // nada respondido: não tem como calcular nota
       m.id = "triModal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
-      m.innerHTML = `<div class="box"><h3 style="font-size:20px">Você não respondeu nenhuma questão</h3><p class="muted">Sem respostas não dá para calcular a nota TRI. Responda pelo menos uma questão para entregar, ou desista deste simulado. Se desistir, ele não conta nota nem XP.</p><div class="qnav"><button class="btn ghost" data-tmodal="desistir">Desistir do simulado</button><button class="btn" data-tmodal="nao">Voltar à prova</button></div></div>`;
+      m.innerHTML = `<div class="box"><h3 style="font-size:20px">Você não respondeu nenhuma questão</h3><p class="muted">Se entregar assim, a gente mostra o que aconteceria no ENEM real com o gabarito em branco, mas esse simulado não entra no seu histórico e não conta XP.</p><div class="qnav"><button class="btn ghost" data-tmodal="sim">Entregar mesmo assim</button><button class="btn" data-tmodal="nao">Voltar à prova</button></div></div>`;
       document.body.appendChild(m); m.querySelector("[data-tmodal=nao]").focus(); return;
     } m.id = "triModal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
     m.innerHTML = `<div class="box"><h3 style="font-size:20px">${b ? `${b} ${b > 1 ? "questões" : "questão"} em branco` : "Entregar o simulado?"}</h3><p class="muted">${b ? "Em branco conta como erro, como no ENEM. Chutar nunca diminui sua nota. " : ""}${rv ? `Há ${rv} marcada(s) para revisar. ` : ""}Depois de entregar não dá para mudar as respostas.</p><div class="qnav"><button class="btn ghost" data-tmodal="nao">Voltar à prova</button><button class="btn" data-tmodal="sim">Entregar</button></div></div>`;
@@ -182,7 +182,14 @@
   }
 
   function vResult() {
-    if (R().vazio || !R().res) return titulo() + `<div class="card" style="margin-top:16px;max-width:640px"><h3 style="font-size:20px">Simulado sem nota</h3><p class="muted">Você não respondeu nenhuma questão, então não existe nota TRI para calcular. Esse simulado não entrou no seu histórico e não conta XP.</p><div class="qnav"><button class="btn" data-tstart="${R().ar}">Fazer de novo</button><button class="btn ghost" data-tgo="home">Voltar ao Simulado TRI</button></div></div>`;
+    if (R().vazio || !R().res) {
+      const r0 = R(), it0 = itens(), piso = nota(eap(it0, Array(it0.length).fill(0)).th, r0.ar);
+      return titulo() + `<div class="card" style="margin-top:16px;max-width:720px"><span class="small muted">Simulado TRI · ${esc(AR[r0.ar].n)}</span><h3 style="font-size:22px;margin:4px 0 8px">Você entregou sem responder nenhuma questão</h3>
+        <p>Por isso este simulado <b>não tem nota</b>: não entrou no seu histórico e não conta XP.</p>
+        <div class="card" style="background:var(--lav,#EEEAFF);margin:12px 0"><b>E se fosse o ENEM de verdade?</b><p class="small" style="margin:6px 0 0">No ENEM, questão em branco conta como errada, e a TRI não tem nota zero nas provas objetivas. Quem entrega o gabarito em branco recebe a <b>nota mínima da área</b>, que nestas ${it0.length} questões seria cerca de <b class="num">${piso}</b>. Essa nota não é ponto ganho: é o piso da escala, o mesmo para quem erra tudo. Só a redação pode ser zero.</p></div>
+        <p class="small muted" style="margin:0 0 12px">Para ver sua nota de verdade, responda as questões. Chutar nunca diminui a nota na TRI.</p>
+        <div class="qnav"><button class="btn" data-tstart="${r0.ar}">Fazer o simulado</button><button class="btn ghost" data-tgo="how">Como a TRI calcula a nota</button><button class="btn ghost" data-tgo="home">Voltar</button></div></div>`;
+    }
     const r = R(), it = itens(), N = it.length, u = r.u, { th, se } = r.res, ar = r.ar, n = nota(th, ar), hits = u.reduce((a, b) => a + b, 0);
     const usado = Math.round(r.tq.reduce((a, b) => a + b, 0));
     const ord = it.map((_, i) => i).sort((x, y) => it[x].pb - it[y].pb), mk = (ids) => { const v = Array(N).fill(0); ids.forEach((i) => (v[i] = 1)); return nota(eap(it, v).th, ar); };
@@ -191,7 +198,7 @@
     const coh = Math.round(100 * (1 - inc / pr));
     const chute = it.map((_, i) => i).filter((i) => u[i] && P(th, it[i]) < 0.35), erros = ord.filter((i) => !u[i]);
     const rv = Math.min(r.rv || 0, N - 1), q = it[rv], a = r.ans[rv];
-    const porque = hits === 0 ? "Nenhum acerto: a nota fica perto do piso da área." : hits === N ? "Você gabaritou: a nota máxima possível com estas questões." :
+    const porque = hits === 0 ? `Nenhum acerto. Na TRI não existe nota zero nas provas objetivas: quem erra tudo (ou deixa em branco) recebe a <b style="color:var(--lime)">nota mínima da área</b>, que nestas questões é ${n}. Não é ponto ganho, é o piso da escala, igual no ENEM real.` : hits === N ? "Você gabaritou: a nota máxima possível com estas questões." :
       nI - n > 12 ? `Com os mesmos ${hits} acertos concentrados nas questões mais fáceis, sua nota seria <b style="color:var(--lime)">${nI}</b>. A TRI desconfia de quem acerta difícil e erra fácil — daí os ${nI - n} pontos de diferença.` :
       `Seus acertos seguiram a ordem de dificuldade, e a TRI recompensa isso. Se esses ${hits} acertos fossem só nas mais difíceis, a nota cairia para perto de <b style="color:var(--lime)">${nW}</b>.`;
     return `<div class="hero tri-res">
