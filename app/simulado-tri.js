@@ -159,13 +159,20 @@
   function perguntar() {
     const r = R(), b = r.ans.filter((x) => x === null).length, rv = r.rev.filter(Boolean).length;
     document.getElementById("triModal")?.remove();
-    const m = document.createElement("div"); m.className = "tri-modal"; m.id = "triModal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    const m = document.createElement("div"); m.className = "tri-modal";
+    if (b === r.ans.length) { // nada respondido: não tem como calcular nota
+      m.id = "triModal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+      m.innerHTML = `<div class="box"><h3 style="font-size:20px">Você não respondeu nenhuma questão</h3><p class="muted">Sem respostas não dá para calcular a nota TRI. Responda pelo menos uma questão para entregar, ou desista deste simulado. Se desistir, ele não conta nota nem XP.</p><div class="qnav"><button class="btn ghost" data-tmodal="desistir">Desistir do simulado</button><button class="btn" data-tmodal="nao">Voltar à prova</button></div></div>`;
+      document.body.appendChild(m); m.querySelector("[data-tmodal=nao]").focus(); return;
+    } m.id = "triModal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
     m.innerHTML = `<div class="box"><h3 style="font-size:20px">${b ? `${b} ${b > 1 ? "questões" : "questão"} em branco` : "Entregar o simulado?"}</h3><p class="muted">${b ? "Em branco conta como erro, como no ENEM. Chutar nunca diminui sua nota. " : ""}${rv ? `Há ${rv} marcada(s) para revisar. ` : ""}Depois de entregar não dá para mudar as respostas.</p><div class="qnav"><button class="btn ghost" data-tmodal="nao">Voltar à prova</button><button class="btn" data-tmodal="sim">Entregar</button></div></div>`;
     document.body.appendChild(m); m.querySelector("[data-tmodal=nao]").focus();
   }
   function finalizar() {
     const r = R(); if (!r || r.done) return;
-    const it = itens(); r.done = true; r.u = r.ans.map((a, i) => (a === it[i].k ? 1 : 0)); r.res = eap(it, r.u); r.rv = 0;
+    const it = itens(); r.done = true;
+    if (r.ans.every((x) => x === null)) { r.vazio = true; r.res = null; tela = "result"; save(); render(); window.scrollTo({ top: 0 }); return; }
+    r.u = r.ans.map((a, i) => (a === it[i].k ? 1 : 0)); r.res = eap(it, r.u); r.rv = 0;
     const hits = r.u.reduce((a, b) => a + b, 0);
     st().hist.push({ a: r.ar, d: Date.now(), h: hits, t: it.length, s: nota(r.res.th, r.ar) });
     it.forEach((q, i) => { if (r.ans[i] !== null) { S.ans[q.id] = r.ans[i]; if (window.gpsLog) gpsLog(q.id, r.ans[i], "sim"); } });
@@ -175,6 +182,7 @@
   }
 
   function vResult() {
+    if (R().vazio || !R().res) return titulo() + `<div class="card" style="margin-top:16px;max-width:640px"><h3 style="font-size:20px">Simulado sem nota</h3><p class="muted">Você não respondeu nenhuma questão, então não existe nota TRI para calcular. Esse simulado não entrou no seu histórico e não conta XP.</p><div class="qnav"><button class="btn" data-tstart="${R().ar}">Fazer de novo</button><button class="btn ghost" data-tgo="home">Voltar ao Simulado TRI</button></div></div>`;
     const r = R(), it = itens(), N = it.length, u = r.u, { th, se } = r.res, ar = r.ar, n = nota(th, ar), hits = u.reduce((a, b) => a + b, 0);
     const usado = Math.round(r.tq.reduce((a, b) => a + b, 0));
     const ord = it.map((_, i) => i).sort((x, y) => it[x].pb - it[y].pb), mk = (ids) => { const v = Array(N).fill(0); ids.forEach((i) => (v[i] = 1)); return nota(eap(it, v).th, ar); };
@@ -191,13 +199,13 @@
         <p>Faixa provável: <b style="color:var(--white);white-space:nowrap">${nota(th - se, ar)} a ${nota(th + se, ar)}</b>. Calculada com os parâmetros oficiais do INEP para estas ${N} questões. É uma estimativa: a nota do ENEM usa as 45 da prova.</p>
         <div class="qnav" style="margin-top:auto"><button class="btn lime sm" data-tgo="home">Voltar ao Simulado TRI</button><button class="btn ghost sm" data-tgo="how">Como foi calculada</button></div></div>
       <div class="stack"><div class="streak"><span class="small"><b>Acertos</b></span><div class="big num">${hits}/${N}</div><span class="small">Tempo usado: ${fmt(usado)}</span></div>
-        <div class="card" style="padding:14px"><span class="small muted">Coerência</span><div class="h-big num" style="font-size:30px;color:${coh < 70 ? "var(--bad)" : "var(--ink)"}">${coh}%</div><div class="bar" style="margin-top:6px"><i style="width:${coh}%;background:${coh < 70 ? "var(--bad)" : "var(--ok)"}"></i></div></div></div>
+        <div class="card" style="padding:14px"><span class="small muted">Coerência</span>${hits ? `<div class="h-big num" style="font-size:30px;color:${coh < 70 ? "var(--bad)" : "var(--ink)"}">${coh}%</div><div class="bar" style="margin-top:6px"><i style="width:${coh}%;background:${coh < 70 ? "var(--bad)" : "var(--ok)"}"></i></div>` : `<div class="h-big num" style="font-size:30px;color:var(--muted)">—</div><span class="small muted">Precisa de pelo menos 1 acerto</span>`}</div></div>
       <div class="lvl"><span class="small">Simulado concluído</span><div class="h-big num">+${50 + hits * 5} XP</div><span class="small">${hits} acertos × 5 XP + 50 XP por concluir</span></div></div>
     <div class="tri-lower">
       <div class="card"><h3 style="font-size:17px">Régua de dificuldade</h3><div class="tri-fig" id="triRegua"><svg></svg></div><p class="note" style="margin:0">Cada número é uma questão, posicionada pela dificuldade oficial do INEP. Verde acertou, vermelho errou, vazio em branco. A faixa roxa é você.</p></div>
-      <div class="dark-card"><h3>Por que essa nota?</h3><p style="margin:0">${porque}</p>${chute.length ? `<div class="tri-warn"><b>Possível chute</b> nas questões ${chute.map((i) => i + 1).join(", ")}: tinham menos de 35% de chance de acerto no seu nível. Veja a explicação da Easier.</div>` : ""}${coh < 70 ? `<div class="tri-warn">Coerência baixa: você errou questões consideradas fáceis. Atenção à leitura do enunciado.</div>` : ""}</div></div>
+      <div class="dark-card"><h3>Por que essa nota?</h3><p style="margin:0">${porque}</p>${chute.length ? `<div class="tri-warn"><b>Possível chute</b> nas questões ${chute.map((i) => i + 1).join(", ")}: tinham menos de 35% de chance de acerto no seu nível. Veja a explicação da Easier.</div>` : ""}${hits && coh < 70 ? `<div class="tri-warn">Coerência baixa: você errou questões consideradas fáceis. Atenção à leitura do enunciado.</div>` : ""}</div></div>
     <div class="row-head"><h2 class="h-sec">Próximos passos</h2><span class="note">do tema mais básico ao mais avançado — é onde a TRI rende mais</span></div>
-    ${erros.length ? erros.slice(0, 4).map((i, k) => `<div class="tri-step"><span class="n">${k + 1}</span><div><b>${esc(it[i].t)}</b><div class="small muted">Você errou a questão ${i + 1} · ENEM ${it[i].y}</div></div><button class="btn ghost sm" data-tpratica="${esc(it[i].s)}">Praticar ${esc(it[i].s)}</button></div>`).join("") : `<div class="card">Nenhum erro. Tente outra área.</div>`}
+    ${erros.length ? erros.slice(0, 4).map((i, k) => `<div class="tri-step"><span class="n">${k + 1}</span><div><b>${esc(it[i].t)}</b><div class="small muted">${r.ans[i] === null ? "Deixou a questão " + (i + 1) + " em branco" : "Você errou a questão " + (i + 1)} · ENEM ${it[i].y}</div></div><button class="btn ghost sm" data-tpratica="${esc(it[i].s)}">Praticar ${esc(it[i].s)}</button></div>`).join("") : `<div class="card">Nenhum erro. Tente outra área.</div>`}
     <div class="row-head"><h2 class="h-sec">Correção comentada</h2></div>
     <div class="qgrid tri-qg" style="margin-bottom:14px">${it.map((_, j) => `<button class="${u[j] ? "r" : "w"} ${j === rv ? "cur" : ""}" data-trv="${j}" aria-label="Questão ${j + 1}">${j + 1}</button>`).join("")}</div>
     <article class="qcard" id="triCorr"><div class="qmeta"><span class="chip dark">ENEM ${q.y}</span><span class="chip">Questão ${q.n}</span><span class="chip">${esc(q.t)}</span><span class="chip" style="${u[rv] ? "" : "background:var(--butter)"}">${a === null ? "Em branco" : u[rv] ? "Você acertou" : "Você marcou " + L[a]}</span><span class="chip num">${fmt(r.tq[rv])}</span></div>
@@ -257,7 +265,7 @@
     if (d.ttab) { tab = d.ttab; if (tab === "tri" && !(R() && !R().done)) tela = "home"; render(); window.scrollTo({ top: 0 }); return; }
     if (d.tgo) { tela = d.tgo; render(); window.scrollTo({ top: 0 }); return; }
     if (d.tstart) { if (R() && !R().done) { tela = "run"; render(); return; } iniciar(d.tstart); return; }
-    if (d.tmodal) { document.getElementById("triModal")?.remove(); if (d.tmodal === "sim") finalizar(); return; }
+    if (d.tmodal) { document.getElementById("triModal")?.remove(); if (d.tmodal === "sim") finalizar(); else if (d.tmodal === "desistir") { st().run = null; tela = "home"; save(); render(); window.scrollTo({ top: 0 }); toast("Simulado descartado."); } return; }
     if (d.tpratica) { qMode = "obj"; qf = { s: d.tpratica, y: "Todos", pend: false, v: "ENEM" }; rebuildQ(); go("questoes"); return; }
     if (d.trv !== undefined) { const r = R(); r.rv = +d.trv; save(); render(); document.getElementById("triCorr")?.scrollIntoView({ block: "start" }); return; }
     const r = R(); if (!r || r.done) return;
