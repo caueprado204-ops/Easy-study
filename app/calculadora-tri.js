@@ -178,6 +178,19 @@
 .ct-gauge .mk span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:800;white-space:nowrap}
 .ct-gauge .mk.you{background:var(--lime)}.ct-gauge .mk.you span{color:var(--lime);top:auto;bottom:-20px}
 .ct-gauge .mk span{color:var(--white)}
+.ct-notas{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:14px 0 4px;padding:10px;border:1.5px solid var(--line);border-radius:18px;background:var(--violet);color:#fff;position:sticky;top:8px;z-index:3}
+.ct-notas>div{display:grid;gap:1px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.12);min-width:0}
+.ct-notas span{font-size:11.5px;color:#DCD8FF;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.ct-notas b{font-family:var(--display);font-weight:900;font-size:20px;line-height:1.1}
+.ct-notas .ct-nm{background:var(--lime);color:var(--ink)}.ct-notas .ct-nm span{color:var(--ink)}.ct-notas .ct-nm b{font-size:24px}
+.ct-notas .btn{margin-left:auto;align-self:center;background:#fff}
+.ct-ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:end;justify-content:space-between;margin:0 0 10px}
+.ct-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ct-chip{border:1.5px solid var(--line);border-radius:99px;padding:7px 12px;font-weight:700;font-size:13.5px;background:var(--white);color:var(--ink)}
+.ct-chip span{opacity:.65;font-variant-numeric:tabular-nums}
+.ct-chip.on{background:var(--ink);color:#fff}
+.ct-ord{display:grid;gap:4px;font-size:12.5px;font-weight:700}.ct-ord select{min-width:190px}
+@media (max-width:760px){.ct-notas{top:4px;gap:6px;padding:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ct-notas::-webkit-scrollbar{display:none}.ct-notas>div{padding:4px 9px;flex:none}.ct-notas span{font-size:10px}.ct-notas b{font-size:16px}.ct-notas .ct-nm b{font-size:18px}.ct-notas .btn{flex:none;padding:6px 10px}.ct-ord,.ct-ord select{width:100%}}
 .ct-info{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--butter);font-size:14px}
 @media (max-width:1050px){.ct-sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-res{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.ct-areas{grid-template-columns:1fr 1fr}.ct-sheet{grid-template-columns:minmax(0,1fr);padding:8px 10px}.ct-b{width:36px;height:36px;font-size:13px}.ct-row{grid-template-columns:34px repeat(5,1fr)}
@@ -274,11 +287,17 @@
     const c = st(), N = notas(), falta = ORD.concat("RED").filter((a) => !N[a]);
     const aviso = falta.length ? `<div class="ct-info" style="margin:12px 0">Para calcular as chances, complete ${falta.map((a) => a === "RED" ? "a redação" : AR[a].n).join(", ")} na etapa <button class="btn ghost sm" data-cab="nota">1. Sua nota</button></div>` : "";
     if (!SI) return aviso + `<div class="empty" style="margin-top:16px">${erroS ? "Não foi possível carregar as notas de corte. Recarregue a página." : "Carregando as notas de corte do SISU…"}</div>`;
-    if (c.alvo) { const cur = SI.cursos.find((x) => x[0] === c.alvo); if (cur && !falta.length) return vCurso(cur, N); c.alvo = null; }
+    if (c.alvo) { const cur = SI.cursos.find((x) => x[0] === c.alvo); if (cur && !falta.length) return barraNotas() + vCurso(cur, N); c.alvo = null; }
     const ufs = [...new Set(SI.cursos.map((x) => x[6]))].sort(), por = c.por || "curso";
-    const alterna = `<div><div class="qmode" role="tablist" aria-label="Buscar por" style="margin:14px 0 4px"><button class="${por === "curso" ? "on" : ""}" data-cpor="curso" role="tab">Buscar por curso</button><button class="${por === "ies" ? "on" : ""}" data-cpor="ies" role="tab">Buscar por universidade</button></div></div>`;
+    const alterna = barraNotas() + `<div><div class="qmode" role="tablist" aria-label="Buscar por" style="margin:14px 0 4px"><button class="${por === "curso" ? "on" : ""}" data-cpor="curso" role="tab">Buscar por curso</button><button class="${por === "ies" ? "on" : ""}" data-cpor="ies" role="tab">Buscar por universidade</button><button class="${por === "todos" ? "on" : ""}" data-cpor="todos" role="tab">Onde tenho chance</button></div></div>`;
     const rodape = `<p class="note" style="margin-top:14px">USP, Unicamp e Unesp não participam do SISU e por isso não aparecem aqui: elas têm processos seletivos próprios.</p>`;
     const selUF = `<select data-cset="uf" aria-label="Estado"><option value="">Todo o Brasil</option>${ufs.map((u) => `<option ${u === c.uf ? "selected" : ""}>${u}</option>`).join("")}</select>`;
+    if (por === "todos") {
+      if (falta.length) return `${aviso}${alterna}${rodape}`;
+      return `${aviso}${alterna}<p class="muted" style="max-width:70ch">Todos os cursos do SISU de uma vez, do que você tem mais chance para o que tem menos. Filtre por estado ou digite uma área, universidade ou cidade.</p>
+        <div class="ct-search"><input type="search" placeholder="Opcional: curso, faculdade ou cidade" data-cqt value="${esc(c.buscaTodos || "")}" aria-label="Filtrar cursos">${selUF}</div>
+        <div id="ctLista">${vListaTodos()}</div>${rodape}`;
+    }
     if (por === "ies") {
       const ies = c.ies != null ? SI.ies.findIndex((x) => x[0] === c.ies) : -1;
       if (ies < 0) return `${aviso}${alterna}<p class="muted" style="max-width:70ch">Pesquise a universidade, selecione e depois escolha o curso.</p>
@@ -307,22 +326,52 @@
     return `<p class="small muted" style="margin:0 0 8px">${r.length} universidade${r.length > 1 ? "s" : ""}${pal.length || c.uf ? "" : " no SISU 2025"}</p><div class="ct-list">${r.map((o) => `<button class="ct-item" data-cies="${esc(o.I[0])}"><span><b>${esc(o.I[0])}</b> <span class="s">${esc(o.I[1])}</span><br><span class="s">${esc(o.cid.slice(0, 4).join(" · "))}${o.cid.length > 4 ? ` e mais ${o.cid.length - 4}` : ""}</span></span><span class="ct-pill">${o.n} curso${o.n > 1 ? "s" : ""}</span></button>`).join("")}</div>`;
   }
 
+  function vListaTodos() {
+    const c = st(), pal = norm(c.buscaTodos).split(/\s+/).filter(Boolean).map((p) => " " + p);
+    const r = SI.cursos.filter((x) => (!c.uf || x[6] === c.uf) && pal.every((p) => (" " + x.k).includes(p) || (" " + x.ki).includes(p)));
+    if (!r.length) return `<div class="empty">Nenhum curso encontrado com esse filtro.</div>`;
+    const lim = c.limTodos || 60, html = itensHTML(r, "chance", lim);
+    const mostrados = (html.match(/class="ct-item"/g) || []).length, total = +((html.match(/(\d+) opç/) || [])[1] || 0);
+    return html + (total > mostrados ? `<div style="text-align:center;margin-top:12px"><button class="btn ghost sm" data-cmais>Ver mais ${Math.min(60, total - mostrados)} cursos</button></div>` : "");
+  }
+
   function vListaCursosIes() {
     const c = st(), ies = SI.ies.findIndex((x) => x[0] === c.ies), pal = norm(c.buscaCursoIes).split(/\s+/).filter(Boolean).map((p) => " " + p);
     const r = SI.cursos.filter((x) => x[4] === ies && pal.every((p) => (" " + x.k).includes(p) || (" " + norm(x[5] + " " + x[7])).includes(p)));
     if (!r.length) return `<div class="empty">Nenhum curso com esse nome nesta universidade.</div>`;
     r.sort((a, b) => a[1].localeCompare(b[1], "pt-BR") || a[5].localeCompare(b[5], "pt-BR") || a[3].localeCompare(b[3], "pt-BR"));
-    return itensHTML(r, false, 400);
+    return itensHTML(r, "chance", 400);
   }
 
-  function itensHTML(lista, ordenar, lim) {
-    const N = notas(), ok = ORD.concat("RED").every((a) => N[a]), tot = lista.length;
+  const ORDENS = [["chance", "Maior chance"], ["chance_asc", "Menor chance"], ["corte_asc", "Menor nota de corte"], ["corte_desc", "Maior nota de corte"], ["nome", "Nome do curso (A–Z)"]];
+  const FAIXAS = [["todas", "Todas"], ["alta", "Chance alta", 0.65, 1.01], ["possivel", "Possível", 0.35, 0.65], ["baixa", "Chance baixa", 0, 0.35]];
+  function itensHTML(lista, padrao, lim) {
+    const c = st(), N = notas(), ok = ORD.concat("RED").every((a) => N[a]);
     let r = lista.map((x) => { const m = ok ? media(x, N) : null, corte = x[10][0][2]; const ch = m && !m.falta.length ? chance(m.m, corte, m.sdUser) : null; return { x, m, ch, corte }; });
-    if (ordenar) r.sort((a, b) => (b.ch ? Math.round(b.ch.p * 100) : 0) - (a.ch ? Math.round(a.ch.p * 100) : 0) || (a.ch ? a.corte - b.corte : b.corte - a.corte));
-    return `<p class="small muted" style="margin:0 0 8px">${tot} opç${tot > 1 ? "ões" : "ão"}${tot > lim ? ` · mostrando as ${lim} primeiras` : ""}${ok && ordenar ? " · ordenadas pela sua chance (ampla concorrência)" : ""}</p><div class="ct-list">${r.slice(0, lim).map(({ x, m, ch, corte }) => {
+    let ord = c.ord || padrao; if (!ok && ord.startsWith("chance")) ord = padrao === "nome" ? "nome" : "corte_desc";
+    const faixa = ok ? (c.faixa || "todas") : "todas", F = FAIXAS.find((f) => f[0] === faixa);
+    const cont = {}; FAIXAS.forEach((f) => { cont[f[0]] = f[0] === "todas" ? r.length : r.filter((o) => o.ch && o.ch.p >= f[2] && o.ch.p < f[3]).length; });
+    if (faixa !== "todas") r = r.filter((o) => o.ch && o.ch.p >= F[2] && o.ch.p < F[3]);
+    const pc = (o) => (o.ch ? Math.round(o.ch.p * 100) : -1), nome = (a, b) => a.x[1].localeCompare(b.x[1], "pt-BR") || a.x[5].localeCompare(b.x[5], "pt-BR") || a.x[3].localeCompare(b.x[3], "pt-BR");
+    const S2 = { chance: (a, b) => pc(b) - pc(a) || b.corte - a.corte, chance_asc: (a, b) => pc(a) - pc(b) || b.corte - a.corte, corte_asc: (a, b) => a.corte - b.corte, corte_desc: (a, b) => b.corte - a.corte, nome };
+    r.sort(S2[ord] || nome);
+    const tot = r.length;
+    const ctrl = `<div class="ct-ctrl">${ok ? `<div class="ct-chips" role="group" aria-label="Filtrar pela chance">${FAIXAS.map((f) => `<button class="ct-chip ${f[0] === faixa ? "on" : ""}" data-cfaixa="${f[0]}" aria-pressed="${f[0] === faixa}">${f[1]} <span>${cont[f[0]]}</span></button>`).join("")}</div>` : ""}
+      <label class="ct-ord">Ordenar por<select data-cset="ord">${ORDENS.filter((o) => ok || !o[0].startsWith("chance")).map((o) => `<option value="${o[0]}" ${o[0] === ord ? "selected" : ""}>${o[1]}</option>`).join("")}</select></label></div>`;
+    if (!tot) return ctrl + `<div class="empty">Nenhum curso nessa faixa de chance. Escolha outra faixa acima.</div>`;
+    return ctrl + `<p class="small muted" style="margin:0 0 8px">${tot} opç${tot > 1 ? "ões" : "ão"}${tot > lim ? ` · mostrando ${lim}` : ""}${ok ? " · chance na ampla concorrência" : ""}</p><div class="ct-list">${r.slice(0, lim).map(({ x, m, ch, corte }) => {
       const ies = SI.ies[x[4]], rt = ch ? rotulo(ch.p) : null;
       return `<button class="ct-item" data-calvo="${x[0]}"><span><b>${esc(x[1])}</b> <span class="s">${esc(x[2])} · ${esc(x[3])}</span><br><span class="s">${esc(ies[0])} · ${esc(x[7] && !/^(unidade sede|sede|campus sede)$/i.test(x[7]) ? x[7] + " · " : "")}${esc(x[5])}/${esc(x[6])} · corte ${f1(corte)}${m && !m.falta.length ? ` · sua média ${f1(m.m)}` : ""}</span></span>${ch ? `<span class="ct-pill num" style="background:${rt[1]};${ch.p >= 0.85 || ch.p < 0.15 ? "color:#fff" : ""}">${Math.round(ch.p * 100)}%</span>` : `<span class="ct-pill">ver</span>`}</button>`;
     }).join("")}</div>`;
+  }
+
+  // Suas notas, sempre visíveis enquanto pesquisa
+  function barraNotas() {
+    const N = notas(), tem = ORD.concat("RED").filter((a) => N[a]);
+    if (!tem.length) return "";
+    const nomes = { LC: "Linguagens", CH: "Humanas", CN: "Natureza", MT: "Matemática", RED: "Redação" };
+    const med = tem.length === 5 ? ORD.concat("RED").reduce((s2, a) => s2 + N[a].n, 0) / 5 : null;
+    return `<div class="ct-notas" aria-label="Suas notas">${med !== null ? `<div class="ct-nm"><span>Média simples</span><b class="num">${f1(med)}</b></div>` : ""}${ORD.concat("RED").map((a) => `<div class="ct-na"><span>${nomes[a]}</span><b class="num">${N[a] ? f1(N[a].n) : "—"}</b></div>`).join("")}<button class="btn ghost sm" data-cab="nota">Editar</button></div>`;
   }
 
   function vLista() {
@@ -332,7 +381,7 @@
     let r = SI.cursos.filter((x) => (!c.uf || x[6] === c.uf) && pal2.every((p) => (" " + x.k).includes(p) || (" " + x.ki).includes(p)));
     if (r.some(noCurso)) r = r.filter(noCurso); // "medicina" busca o curso, não a Faculdade de Medicina
     if (!r.length) return `<div class="empty">Nenhum curso encontrado no SISU com essa busca.</div>`;
-    return itensHTML(r, true, 60);
+    return itensHTML(r, "chance", 60);
   }
 
   function vCurso(cur, N) {
@@ -345,7 +394,7 @@
     const lo = Math.min(m.m, corte) - 2.2 * sd, hi = Math.max(m.m, corte) + 2.2 * sd, X = (v) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
     const insc = c.mod === 0 && cur[11] ? cur[11] : 0;
     const nomeA = (a) => a === "RED" ? "Redação" : AR[a].n;
-    return `<button class="btn ghost sm" data-calvo="" style="margin-top:8px">← ${st().por === "ies" ? "Voltar para os cursos da " + esc(SI.ies[cur[4]][0]) : "Voltar para a busca"}</button>
+    return `<button class="btn ghost sm" data-calvo="" style="margin-top:8px">← ${st().por === "ies" ? "Voltar para os cursos da " + esc(SI.ies[cur[4]][0]) : st().por === "todos" ? "Voltar para onde tenho chance" : "Voltar para a busca"}</button>
       <h2 class="h-sec" style="margin:14px 0 2px">${esc(cur[1])} <span class="muted" style="font-size:.7em">${esc(cur[2])} · ${esc(cur[3])}</span></h2>
       <p class="muted" style="margin:0">${esc(ies[1])} (${esc(ies[0])}) · ${esc(cur[7])} · ${esc(cur[5])}/${esc(cur[6])}</p>
       <label style="display:grid;gap:4px;font-size:12.5px;font-weight:700;margin:14px 0 4px;max-width:520px">Modalidade de concorrência<select data-cset="mod">${mods.map((x, i) => `<option value="${i}" ${i === c.mod ? "selected" : ""}>${esc(nomeMod(x[0]))} · corte ${f1(x[2])}</option>`).join("")}</select></label>
@@ -376,14 +425,21 @@
       : `${Nomes} tem o maior peso (${pw} de ${pW}): sozinha, precisaria subir cerca de <b>${f0(so)} pontos</b>. Dividindo o ganho entre as áreas, fica mais fácil.`);
   }
 
+  function atualizaLista() {
+    const c = st(), l = document.getElementById("ctLista"); if (!l) return;
+    l.innerHTML = c.por === "todos" ? vListaTodos() : c.por === "ies" && c.ies ? vListaCursosIes() : vLista();
+  }
+
   /* ---------- eventos ---------- */
   function rerender(keep) { const y = window.scrollY; render(); if (keep) window.scrollTo({ top: y }); else window.scrollTo({ top: 0 }); }
   document.addEventListener("click", (e) => {
     if (VIEW !== "calc") return;
-    const b = e.target.closest("[data-cab],[data-carea],[data-cb],[data-ccorr],[data-cclear],[data-calvo],[data-cpor],[data-cies]");
+    const b = e.target.closest("[data-cab],[data-carea],[data-cb],[data-ccorr],[data-cclear],[data-calvo],[data-cpor],[data-cies],[data-cfaixa],[data-cmais]");
     if (!b) return; const d = b.dataset, c = st(); e.preventDefault();
     if (d.cab) { c.aba = d.cab; save(); rerender(); return; }
     if (d.carea) { c.area = d.carea; save(); rerender(true); return; }
+    if (d.cfaixa) { c.faixa = d.cfaixa; c.limTodos = 60; save(); atualizaLista(); return; }
+    if (d.cmais !== undefined) { c.limTodos = (c.limTodos || 60) + 60; save(); atualizaLista(); return; }
     if (d.cpor) { c.por = d.cpor; c.alvo = null; save(); rerender(true); return; }
     if (d.cies !== undefined) { c.ies = d.cies || null; c.buscaCursoIes = ""; c.alvo = null; save(); rerender(); return; }
     if (d.calvo !== undefined) { c.alvo = d.calvo || null; c.mod = 0; save(); rerender(); return; }
@@ -410,12 +466,15 @@
     if (VIEW !== "calc") return;
     const t = e.target.closest("[data-cset]"); if (!t) return;
     const c = st(), k = t.dataset.cset;
+    if (k === "ord") { c.ord = t.value; save(); atualizaLista(); return; }
+    if (k === "uf") c.limTodos = 60;
     c[k] = k === "mod" ? +t.value : t.value;
     save(); rerender(true);
   });
   document.addEventListener("input", (e) => {
     if (VIEW !== "calc") return;
     const t = e.target, c = st();
+    if (t.matches("[data-cqt]")) { c.buscaTodos = t.value; c.limTodos = 60; save(); atualizaLista(); return; }
     if (t.matches("[data-cqi]")) { c.buscaIes = t.value; save(); const l = document.getElementById("ctLista"); if (l) l.innerHTML = vListaIes(); return; }
     if (t.matches("[data-cqc]")) { c.buscaCursoIes = t.value; save(); const l = document.getElementById("ctLista"); if (l) l.innerHTML = vListaCursosIes(); return; }
     if (t.matches("[data-cq]")) { c.busca = t.value; save(); const l = document.getElementById("ctLista"); if (l) l.innerHTML = vLista(); return; }
