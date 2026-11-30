@@ -182,7 +182,8 @@ Lançamento: **02/12/2026** (até lá a aba fica fora do menu e mostra "Lançame
 Fica no menu (Calculadora TRI) e tem um atalho em Simulados. Três modos:
 
 - **Cartão-resposta** (ENEM 2020 a 2025): o aluno escolhe a cor do caderno de cada dia e a língua, marca as respostas e corrige. A nota usa o mesmo método do INEP: modelo de 3 parâmetros, θ por EAP com priori N(0,1) numa grade de 40 pontos em [−4, 4], questões anuladas fora da conta e escala fixa por área. Conferido com 960 participantes reais dos microdados de 2020 a 2025: a nota bate com a oficial até a 1ª casa decimal (só 1 caso com 0,1 de diferença, por arredondamento).
-- **ENEM 2026 (por acertos)**: os parâmetros das questões só saem com os microdados. Até lá, a nota provável e a faixa (percentis 10 e 90) vêm de uma simulação com as provas azuis de 2023 a 2025.
+- **ENEM 2026 no cartão-resposta**: corrige pelo gabarito oficial (`scripts/gabarito_2026.py`, 4 cores por dia, questão anulada fora da conta). Como os parâmetros das questões só saem com os microdados, a nota é a nota provável pelo número de acertos, com a faixa (percentis 10 e 90) de uma simulação com as provas azuis de 2023 a 2025. Quando os microdados de 2026 saírem, é só colocar 2026 em `PROVAS` e tirar o `montar_2026`.
+- **Só sei meus acertos**: digita quantos acertou em cada área e usa a mesma tabela.
 - **Já tenho as notas**: digita as notas para ver as chances.
 
 **Chances no SISU**: média ponderada com os pesos do curso, comparada com a nota de corte final da chamada regular do SISU 2025 na modalidade escolhida. A chance é Φ((média − corte)/σ), com σ juntando a variação típica do corte de um ano para o outro (17 pontos, desvio robusto medido em 5.787 cursos entre 2024 e 2025), a incerteza da redação estimada (40 pontos × peso) e, no modo por acertos, a faixa da nota. USP, Unicamp e Unesp não estão no SISU.
