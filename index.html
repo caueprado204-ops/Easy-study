@@ -2066,7 +2066,7 @@ function vRedacao(){const txt=S.essayDraft||"",lines=txt.trim()?lineEstimate(txt
   <div class="red-wrap"><div class="form">
     <label>Tema<select id="essayTheme" class="inp">${ESSAY_THEMES.map(t=>`<option ${t===S.essayTheme?"selected":""}>${esc(t)}</option>`).join("")}<option value="__custom" ${!ESSAY_THEMES.includes(S.essayTheme)?"selected":""}>Outro tema…</option></select></label>
     ${!ESSAY_THEMES.includes(S.essayTheme)?`<input id="essayCustom" class="inp" placeholder="Escreva o tema" value="${esc(S.essayTheme==="__custom"?"":S.essayTheme)}">`:""}
-    <textarea id="essayText" class="sheet" placeholder="Escreva sua redação aqui. Título é opcional no ENEM.">${esc(txt)}</textarea>
+    <div class="ez-scan ${essayBusy?"on":""}"><textarea id="essayText" class="sheet" placeholder="Escreva sua redação aqui. Título é opcional no ENEM." ${essayBusy?'readonly aria-busy="true"':""}>${esc(txt)}</textarea>${essayBusy?ezScan("redacao","redacao"):""}</div>
     <span class="small num" id="essayCount" style="${lines>30?"color:var(--bad);font-weight:700":""}">${words} palavras · cerca de ${lines}/30 linhas</span>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" data-autocheck>Correção automática</button><button class="btn" data-correct ${essayBusy?"disabled":""}>${essayBusy?"Corrigindo…":"Corrigir com a Easier"}</button></div>
     <p class="note" style="margin:0">A correção automática é instantânea e não usa IA. A da Easier dá nota por competência e comentários. As duas são treino, não nota oficial.</p>

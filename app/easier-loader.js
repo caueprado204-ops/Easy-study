@@ -49,6 +49,26 @@
 @keyframes ezl-shine{to{transform:translateX(100%)}}
 @keyframes ezl-blink{50%{opacity:.25}}
 @keyframes ezl-dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+/* scanner: efeito de "IA lendo o texto" por cima de um campo (ex.: redação) */
+.ez-scan{position:relative;display:block;width:100%}
+.ez-scan>textarea{display:block}
+.ez-scan.on>textarea{border-color:var(--violet);color:var(--ink);text-shadow:0 0 7px rgba(78,61,242,.45);animation:ezs-glow 2.4s ease-in-out infinite;caret-color:transparent;cursor:progress}
+.ezs-fx{position:absolute;inset:0;border-radius:16px;overflow:hidden;pointer-events:none}
+.ezs-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(78,61,242,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(78,61,242,.07) 1px,transparent 1px);background-size:22px 22px;animation:ezs-fade 2.4s ease-in-out infinite}
+.ezs-beam{position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,transparent,var(--pink) 15%,#fff 50%,var(--violet-2,#6455FF) 85%,transparent);box-shadow:0 0 10px 2px rgba(255,68,201,.75),0 0 28px 6px rgba(78,61,242,.55);animation:ezs-down 2.8s cubic-bezier(.45,0,.55,1) infinite}
+.ezs-beam::before{content:"";position:absolute;left:0;right:0;bottom:3px;height:90px;background:linear-gradient(to bottom,transparent,rgba(78,61,242,.10) 60%,rgba(255,68,201,.22));}
+.ezs-c{position:absolute;width:22px;height:22px;border:3px solid var(--violet);filter:drop-shadow(0 0 5px rgba(78,61,242,.8));animation:ezs-fade 1.2s ease-in-out infinite}
+.ezs-c.tl{top:8px;left:8px;border-right:0;border-bottom:0;border-top-left-radius:8px}
+.ezs-c.tr{top:8px;right:8px;border-left:0;border-bottom:0;border-top-right-radius:8px}
+.ezs-c.bl{bottom:8px;left:8px;border-right:0;border-top:0;border-bottom-left-radius:8px}
+.ezs-c.br{bottom:8px;right:8px;border-left:0;border-top:0;border-bottom-right-radius:8px}
+.ezs-tag{position:absolute;right:14px;bottom:14px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 28px);padding:7px 12px;border-radius:99px;background:rgba(20,16,40,.88);color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 0 0 1.5px var(--violet),0 0 18px rgba(78,61,242,.6);backdrop-filter:blur(4px)}
+.ezs-tag i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--lime);box-shadow:0 0 8px var(--lime);animation:ezl-blink 1s ease-in-out infinite}
+.ezs-tag b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes ezs-down{0%{top:0;opacity:0}8%{opacity:1}92%{opacity:1}100%{top:100%;opacity:0}}
+@keyframes ezs-glow{0%,100%{box-shadow:0 0 0 2px rgba(78,61,242,.55),0 0 22px rgba(78,61,242,.45)}50%{box-shadow:0 0 0 2px rgba(255,68,201,.6),0 0 30px rgba(255,68,201,.45)}}
+@keyframes ezs-fade{50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.ezs-beam{display:none}.ez-scan.on>textarea,.ezs-grid,.ezs-c{animation:none}}
 @media (prefers-reduced-motion:reduce){.ezl-orb b,.ezl-orb em{display:none}}
 `;
   const st = document.createElement("style");
@@ -89,7 +109,24 @@
   // indicador discreto enquanto o texto vai aparecendo (aula, dúvida)
   window.ezWriting = (palavras) => `<div class="ez-writing"><i></i>A Easier está escrevendo${palavras ? ` · ${palavras} palavras` : ""}</div>`;
 
+  // camada do scanner (colocar dentro de um .ez-scan.on, junto do campo que está sendo analisado)
+  window.ezScan = function (chave, tipo) {
+    if (!ativos[chave]) ativos[chave] = { tipo, t0: Date.now() };
+    const T = TIPOS[tipo] || TIPOS.duvida;
+    return `<div class="ezs-fx" aria-hidden="true"><i class="ezs-grid"></i><i class="ezs-beam"></i><i class="ezs-c tl"></i><i class="ezs-c tr"></i><i class="ezs-c bl"></i><i class="ezs-c br"></i>
+      <span class="ezs-tag"><i></i><b data-ezscan="${chave}">Easier analisando · ${T.passos[0]}</b></span></div>`;
+  };
+
   function tick() {
+    document.querySelectorAll("[data-ezscan]").forEach((el) => {
+      const a = ativos[el.dataset.ezscan];
+      if (!a) return;
+      const T = TIPOS[a.tipo] || TIPOS.duvida;
+      const s = (Date.now() - a.t0) / 1000;
+      const i = Math.min(T.passos.length - 1, Math.floor((s / estimativa(a.tipo)) * T.passos.length));
+      const txt = "Easier analisando · " + T.passos[i];
+      if (el.textContent !== txt) el.textContent = txt;
+    });
     document.querySelectorAll("[data-ezl]").forEach((el) => {
       const a = ativos[el.dataset.ezl];
       if (!a) return;
