@@ -367,9 +367,10 @@
     const lista = tops.map(nomeA), nomes = lista.length > 1 ? lista.slice(0, -1).join(", ") + " e " + lista[lista.length - 1] : lista[0];
     const cabe = tops.every((x) => N[x].n + so <= 1000), pw = String(melhor.w).replace(".", ","), pW = String(W).replace(".", ",");
     if (!cabe) return t + `É uma distância grande: nem ${tops.length > 1 ? "as áreas" : "a área"} de maior peso (${nomes}) ${tops.length > 1 ? "cobrem" : "cobre"} isso sozinha${tops.length > 1 ? "s" : ""}, então o ganho precisa vir de todas as áreas.`;
+    const Nomes = nomes.charAt(0).toUpperCase() + nomes.slice(1);
     return t + (tops.length > 1
-      ? `${nomes} têm o maior peso (${pw} cada, de ${pW}): subindo só nelas, seriam cerca de <b>+${f0(so)} pontos em cada uma</b>.`
-      : `${nomes} tem o maior peso (${pw} de ${pW}): sozinha, precisaria subir cerca de <b>${f0(so)} pontos</b>. Dividindo o ganho entre as áreas, fica mais fácil.`);
+      ? `${Nomes} têm o maior peso (${pw} cada, de ${pW}): subindo só nelas, seriam cerca de <b>+${f0(so)} pontos em cada uma</b>.`
+      : `${Nomes} tem o maior peso (${pw} de ${pW}): sozinha, precisaria subir cerca de <b>${f0(so)} pontos</b>. Dividindo o ganho entre as áreas, fica mais fácil.`);
   }
 
   /* ---------- eventos ---------- */
